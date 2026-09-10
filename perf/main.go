@@ -4,7 +4,7 @@ import (
 	"bytes"
 	"flag"
 	"fmt"
-	"github.com/vjeantet/goldap/message"
+	"github.com/badgeinc/goldap/message"
 	"log"
 	"os"
 	"runtime/pprof"

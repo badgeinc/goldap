@@ -1,3 +1,3 @@
-module github.com/vjeantet/goldap
+module github.com/badgeinc/goldap
 
 go 1.25.7
