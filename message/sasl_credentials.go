@@ -3,14 +3,25 @@ package message
 import "fmt"
 
 func (authentication SaslCredentials) Mechanism() LDAPString {
-        return authentication.mechanism
+	return authentication.mechanism
 }
 
-//
-//        SaslCredentials ::= SEQUENCE {
-//             mechanism               LDAPString,
-//             credentials             OCTET STRING OPTIONAL }
-//
+// Credentials returns the credentials field, or nil if the request's SASL
+// authentication carries none (e.g. the first leg of a mechanism that
+// expects the server to issue the first challenge). There was previously no
+// accessor for this: it was only ever reachable via readComponents, the
+// decode path a server handling an incoming BindRequest has no other way
+// to drive.
+func (authentication SaslCredentials) Credentials() []byte {
+	if authentication.credentials == nil {
+		return nil
+	}
+	return []byte(*authentication.credentials)
+}
+
+//	SaslCredentials ::= SEQUENCE {
+//	     mechanism               LDAPString,
+//	     credentials             OCTET STRING OPTIONAL }
 func readSaslCredentials(bytes *Bytes) (authentication SaslCredentials, err error) {
 	authentication = SaslCredentials{}
 	err = bytes.ReadSubBytes(classContextSpecific, TagAuthenticationChoiceSaslCredentials, authentication.readComponents)
@@ -38,11 +49,9 @@ func (authentication *SaslCredentials) readComponents(bytes *Bytes) (err error) 
 	return
 }
 
-//
-//        SaslCredentials ::= SEQUENCE {
-//             mechanism               LDAPString,
-//             credentials             OCTET STRING OPTIONAL }
-//
+//	SaslCredentials ::= SEQUENCE {
+//	     mechanism               LDAPString,
+//	     credentials             OCTET STRING OPTIONAL }
 func (s SaslCredentials) writeTagged(bytes *Bytes, class int, tag int) (size int) {
 	if s.credentials != nil {
 		size += s.credentials.write(bytes)
@@ -52,11 +61,9 @@ func (s SaslCredentials) writeTagged(bytes *Bytes, class int, tag int) (size int
 	return
 }
 
-//
-//        SaslCredentials ::= SEQUENCE {
-//             mechanism               LDAPString,
-//             credentials             OCTET STRING OPTIONAL }
-//
+//	SaslCredentials ::= SEQUENCE {
+//	     mechanism               LDAPString,
+//	     credentials             OCTET STRING OPTIONAL }
 func (s SaslCredentials) sizeTagged(tag int) (size int) {
 	if s.credentials != nil {
 		size += s.credentials.size()
