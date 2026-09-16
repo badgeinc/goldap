@@ -632,11 +632,14 @@ func parseTagAndLength(bytes []byte, initOffset int) (ret TagAndLength, offset i
 			}
 			ret.Length <<= 8
 			ret.Length |= int(b)
-			if ret.Length == 0 {
-				// DER requires that lengths be minimal.
-				err = StructuralError{"superfluous leading zeros in length"}
-				return
-			}
+			// encoding/asn1's original here rejected a leading zero length
+			// byte ("DER requires that lengths be minimal"). LDAP is BER,
+			// not DER: a non-minimal long-form length is valid BER, and real
+			// clients send it -- Windows' own LDAP client (wldap32.dll,
+			// underlying ADSI's DirectorySearcher/GC: provider) always
+			// encodes lengths with a fixed-width long form, leading zero
+			// bytes included. Rejecting it here made every real Windows LDAP
+			// bind fail immediately, so that check is intentionally dropped.
 		}
 	}
 

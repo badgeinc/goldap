@@ -2934,3 +2934,50 @@ func getLDAPMessageTestData() (ret []LDAPMessageTestData) {
 		},
 	}
 }
+
+// TestReadLDAPMessageNonMinimalLength is a regression test: LDAP is BER, not
+// DER, so a non-minimal long-form length (e.g. 0x82 0x00 0x07 instead of the
+// minimal 0x07) is valid and must be accepted, even though a conformant
+// writer would never produce one itself -- this is deliberately not part of
+// getLDAPMessageTestData(), which TestSizeLDAPMessage and
+// TestWriteLDAPMessage also use to check that encoding is canonical/minimal.
+//
+// Windows' own LDAP client (wldap32.dll, underlying ADSI's
+// DirectorySearcher/GC: provider) always encodes lengths this way. Rejecting
+// it as "superfluous leading zeros in length" (a DER-only rule) made every
+// real Windows LDAP bind fail immediately.
+func TestReadLDAPMessageNonMinimalLength(t *testing.T) {
+	b := Bytes{
+		offset: 0,
+		bytes: []byte{
+			0x30, 0x0e,
+			0x02, 0x01, 0x01,
+			//        BindRequest ::= [APPLICATION 0] SEQUENCE {
+			0x60, 0x82, 0x00, 0x07, // non-minimal but valid length (7)
+			//             version                 INTEGER (1 ..  127),
+			0x02, 0x01, 0x03,
+			//             name                    LDAPDN,
+			0x04, 0x00,
+			//             authentication          AuthenticationChoice }
+			//        AuthenticationChoice ::= CHOICE {
+			//             simple                  [0] OCTET STRING,
+			0x80, 0x00,
+		},
+	}
+	want := LDAPMessage{
+		messageID: MessageID(1),
+		protocolOp: BindRequest{
+			version:        INTEGER(3),
+			name:           LDAPDN(""),
+			authentication: OCTETSTRING(""),
+		},
+		controls: (*Controls)(nil),
+	}
+	got, err := ReadLDAPMessage(&b)
+	if err != nil {
+		t.Fatalf("ReadLDAPMessage: %s", err)
+	}
+	if !reflect.DeepEqual(got, want) {
+		t.Errorf("GOT:\n%#+v\nEXPECTED:\n%#+v", got, want)
+	}
+}
