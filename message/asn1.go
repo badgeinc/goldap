@@ -223,8 +223,8 @@ func parseInt64(bytes []byte) (ret int64, err error) {
 	return
 }
 
-// sizeInt64 returns the number of bytes in the minimal two's complement
-// encoding of i.
+// sizeInt64 returns the number of contents octets in the minimal two's
+// complement encoding of i.
 func sizeInt64(i int64) (size int) {
 	size = 1
 	for i > 127 {
@@ -238,7 +238,8 @@ func sizeInt64(i int64) (size int) {
 	return
 }
 
-// writeInt64 writes i as a minimal two's complement, big-endian INTEGER body.
+// writeInt64 writes the contents octets of an INTEGER with value i, as minimal
+// two's complement.
 func writeInt64(bytes *Bytes, i int64) (size int) {
 	size = sizeInt64(i)
 	for n := 0; n < size; n++ { // Bytes fills backwards, so write the low byte first
@@ -247,8 +248,7 @@ func writeInt64(bytes *Bytes, i int64) (size int) {
 	return
 }
 
-// writeUint64 writes i as minimal unsigned big-endian bytes, as used by the
-// long form of a BER length.
+// writeUint64 writes the length octets of a long-form BER length i.
 func writeUint64(bytes *Bytes, i uint64) (size int) {
 	for ; i != 0 || size == 0; i >>= 8 { // Bytes fills backwards, so write the low byte first
 		bytes.writeBytes([]byte{byte(i)})

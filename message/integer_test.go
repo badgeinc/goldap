@@ -7,6 +7,8 @@ import (
 	"testing"
 )
 
+// integerTestValues are the values on each side of every int32 byte-length
+// boundary.
 var integerTestValues = []int32{
 	0, 1, 127, 128, 255, 256, 32767, 32768, 65535, 65536, math.MaxInt32,
 	-1, -128, -129, -32768, -32769, math.MinInt32,
