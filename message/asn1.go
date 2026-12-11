@@ -223,15 +223,34 @@ func parseInt64(bytes []byte) (ret int64, err error) {
 	return
 }
 
+// sizeInt64 returns the number of bytes in the minimal two's complement
+// encoding of i.
 func sizeInt64(i int64) (size int) {
-	for ; i != 0 || size == 0; i >>= 8 {
+	size = 1
+	for i > 127 {
 		size++
+		i >>= 8
+	}
+	for i < -128 {
+		size++
+		i >>= 8
 	}
 	return
 }
 
+// writeInt64 writes i as a minimal two's complement, big-endian INTEGER body.
 func writeInt64(bytes *Bytes, i int64) (size int) {
-	for ; i != 0 || size == 0; i >>= 8 { // Write at least one byte even if the value is 0
+	size = sizeInt64(i)
+	for n := 0; n < size; n++ { // Bytes fills backwards, so write the low byte first
+		bytes.writeBytes([]byte{byte(i >> (8 * n))})
+	}
+	return
+}
+
+// writeUint64 writes i as minimal unsigned big-endian bytes, as used by the
+// long form of a BER length.
+func writeUint64(bytes *Bytes, i uint64) (size int) {
+	for ; i != 0 || size == 0; i >>= 8 { // Bytes fills backwards, so write the low byte first
 		bytes.writeBytes([]byte{byte(i)})
 		size++
 	}
@@ -716,7 +735,7 @@ func writeTagAndLength(bytes *Bytes, t TagAndLength) (size int) {
 		panic("Can't have a negative length")
 
 	} else if t.Length >= 128 {
-		lengthBytes := writeInt64(bytes, int64(t.Length))
+		lengthBytes := writeUint64(bytes, uint64(t.Length))
 		bytes.writeBytes([]byte{byte(0x80 | byte(lengthBytes))})
 		size += lengthBytes + 1
 
