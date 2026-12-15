@@ -474,7 +474,7 @@ func writeBase128Int(bytes *Bytes, value int) (size int) {
 	for ; value > 0 || size == 0; value >>= 7 { // Write at least one byte even if the value is 0
 		// Get the 7 lowest bits
 		b := byte(value) & 0x7f
-		if value < 128 {
+		if size > 0 {  // Add continuation bit if this isn't the last byte.
 			b |= 0x80
 		}
 		bytes.writeBytes([]byte{b})
