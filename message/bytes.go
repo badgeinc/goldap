@@ -7,7 +7,13 @@ import (
 type Bytes struct {
 	offset int
 	bytes  []byte
+	depth  int // Number of constructed elements enclosing these bytes
 }
+
+// maxNestingDepth is how deep ReadSubBytes lets constructed elements nest.
+// Filters (and, or, not) can nest without bound, and the reader recurses once
+// per level, so without a limit a message can overflow the stack.
+const maxNestingDepth = 100
 
 func (bytes *Bytes) getBytes() []byte {
 	return bytes.bytes
@@ -68,8 +74,11 @@ func (bytes *Bytes) ReadSubBytes(class int, tag int, callback func(bytes *Bytes)
 	if end > len(bytes.bytes) {
 		return LdapError{fmt.Sprintf("ReadSubBytes: data truncated: expecting %d bytes at offset %d", tagAndLength.Length, bytes.offset)}
 	}
+	if bytes.depth >= maxNestingDepth {
+		return LdapError{fmt.Sprintf("ReadSubBytes: nested more than %d levels deep", maxNestingDepth)}
+	}
 	// Process sub-bytes
-	subBytes := Bytes{offset: 0, bytes: bytes.bytes[start:end]}
+	subBytes := Bytes{offset: 0, bytes: bytes.bytes[start:end], depth: bytes.depth + 1}
 	err = callback(&subBytes)
 	if err != nil {
 		bytes.offset += subBytes.offset
