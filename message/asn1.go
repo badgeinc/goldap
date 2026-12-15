@@ -173,6 +173,7 @@ func parseBool(bytes []byte) (ret bool, err error) {
 		return
 	} else if len(bytes) == 0 {
 		err = SyntaxError{"invalid boolean: no data to read"}
+		return
 	}
 
 	// DER demands that "If the encoding represents the boolean value TRUE,
@@ -473,7 +474,7 @@ func writeBase128Int(bytes *Bytes, value int) (size int) {
 	for ; value > 0 || size == 0; value >>= 7 { // Write at least one byte even if the value is 0
 		// Get the 7 lowest bits
 		b := byte(value) & 0x7f
-		if value < 128 {
+		if size > 0 {  // Add continuation bit if this isn't the last byte.
 			b |= 0x80
 		}
 		bytes.writeBytes([]byte{b})
@@ -605,6 +606,10 @@ type RawContent []byte
 // don't distinguish between ordered and unordered objects in this code.
 func parseTagAndLength(bytes []byte, initOffset int) (ret TagAndLength, offset int, err error) {
 	offset = initOffset
+	if offset >= len(bytes) {
+		err = SyntaxError{"truncated tag or length"}
+		return
+	}
 	b := bytes[offset]
 	offset++
 	ret.Class = int(b >> 6)

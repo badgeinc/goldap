@@ -22,7 +22,11 @@ func readExtendedResponse(bytes *Bytes) (ret ExtendedResponse, err error) {
 }
 
 func (extended *ExtendedResponse) readComponents(bytes *Bytes) (err error) {
-	extended.LDAPResult.readComponents(bytes)
+	err = extended.LDAPResult.readComponents(bytes)
+	if err != nil {
+		err = LdapError{fmt.Sprintf("readComponents:\n%s", err.Error())}
+		return
+	}
 	if bytes.HasMoreData() {
 		var tag TagAndLength
 		tag, err = bytes.PreviewTagAndLength()
