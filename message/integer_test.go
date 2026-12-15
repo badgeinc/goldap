@@ -7,11 +7,15 @@ import (
 	"testing"
 )
 
-// integerTestValues are the values on each side of every int32 byte-length
-// boundary.
+// integerTestValues are the values on each side of every point where an int32
+// changes byte length, as two's complement (127 and 128) and as an unsigned
+// number (255 and 256). The values from one point to the next, such as 128 to
+// 255, have the top bit set in their shortest unsigned form, so they need a
+// leading zero octet.
 var integerTestValues = []int32{
-	0, 1, 127, 128, 255, 256, 32767, 32768, 65535, 65536, math.MaxInt32,
-	-1, -128, -129, -32768, -32769, math.MinInt32,
+	0, 1, 127, 128, 255, 256, 32767, 32768, 65535, 65536,
+	8388607, 8388608, 16777215, 16777216, math.MaxInt32,
+	-1, -128, -129, -32768, -32769, -8388608, -8388609, math.MinInt32,
 }
 
 // writePrimitive returns the BER bytes that goldap writes for value.
@@ -47,7 +51,10 @@ func TestWriteENUMERATEDMatchesEncodingASN1(t *testing.T) {
 }
 
 func TestMessageIDRoundTrips(t *testing.T) {
-	for _, id := range []int{0, 127, 128, 255, 256, 32768, math.MaxInt32} {
+	for _, id := range []int{
+		0, 127, 128, 255, 256, 32767, 32768, 65535, 65536,
+		8388607, 8388608, 16777215, 16777216, math.MaxInt32,
+	} {
 		msg := NewLDAPMessageWithProtocolOp(UnbindRequest{})
 		msg.SetMessageID(id)
 		out, err := msg.Write()
